@@ -87,4 +87,16 @@ void main() {
       );
     }
   });
+
+  test('engine-async says the test stops, not that the isolate blocks', () {
+    final engine = [
+      for (final f in result.findings)
+        if (f.rule == engineAsync && f.severity == Severity.error) f.message,
+    ];
+    expect(engine, isNotEmpty);
+    for (final message in engine) {
+      expect(message, isNot(contains('blocks')));
+      expect(message, contains('outside the FakeAsync zone'));
+    }
+  });
 }

@@ -3,7 +3,7 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
 
-import 'rules.dart';
+import '../domain/rules.dart';
 
 /// A finding before it has a line and column.
 class Hit {
@@ -271,8 +271,9 @@ class _BodyScan extends RecursiveAstVisitor<void> {
       _hit(
         engineAsync,
         e,
-        'Awaits $label outside tester.runAsync; the engine never answers '
-        'and the test isolate blocks.',
+        'Awaits $label outside tester.runAsync; the result arrives outside '
+        'the FakeAsync zone, so the test stops at its next await, or never '
+        'finishes after the body returns.',
       );
       return;
     }

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:analyzer/dart/analysis/analysis_context_collection.dart';
@@ -7,12 +8,12 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/file_system/physical_file_system.dart';
 import 'package:path/path.dart' as p;
 
-import 'finding.dart';
-import 'rules.dart';
-import 'scan.dart';
-import 'suppressions.dart';
+import '../analysis/check_unit.dart';
+import '../domain/check_result.dart';
+import '../domain/finding.dart';
 
-/// A path given to the checker does not exist or is not a Dart file.
+/// A path given to the checker does not exist, is not a Dart file, or
+/// cannot be read.
 class CheckerInputException implements Exception {
   /// Creates the exception.
   const CheckerInputException(this.message);
@@ -22,33 +23,6 @@ class CheckerInputException implements Exception {
 
   @override
   String toString() => message;
-}
-
-/// The outcome of a run.
-class CheckResult {
-  /// Creates a result.
-  const CheckResult({
-    required this.findings,
-    required this.files,
-    required this.untyped,
-  });
-
-  /// All findings that were not suppressed, sorted by location.
-  final List<Finding> findings;
-
-  /// The files that were checked, as displayed in findings.
-  final List<String> files;
-
-  /// Files checked without type information (imports did not resolve).
-  final List<String> untyped;
-
-  /// Number of findings with [severity].
-  int count(Severity severity) =>
-      findings.where((f) => f.severity == severity).length;
-
-  /// Whether any finding is at least as serious as [threshold].
-  bool failsAt(Severity threshold) =>
-      findings.any((f) => f.severity.atLeast(threshold));
 }
 
 /// Checks widget test files for code that can stall FakeAsync.
@@ -92,7 +66,7 @@ class Checker {
     );
     for (final file in files) {
       final shown = _display(file);
-      final source = File(file).readAsStringSync();
+      final source = _read(file, shown);
       CompilationUnit unit;
       var resolved = false;
       try {
@@ -149,8 +123,15 @@ class Checker {
   }
 
   Iterable<String> _testsUnder(String directory) sync* {
-    final entries = Directory(directory).listSync(followLinks: false)
-      ..sort((a, b) => a.path.compareTo(b.path));
+    final List<FileSystemEntity> entries;
+    try {
+      entries = Directory(directory).listSync(followLinks: false);
+    } on FileSystemException catch (e) {
+      throw CheckerInputException(
+        'cannot list ${_display(directory)}: ${_reason(e)}.',
+      );
+    }
+    entries.sort((a, b) => a.path.compareTo(b.path));
     for (final entry in entries) {
       final name = p.basename(entry.path);
       if (entry is Directory) {
@@ -162,64 +143,31 @@ class Checker {
     }
   }
 
-  String _display(String file) {
-    if (p.isWithin(workingDirectory, file)) {
-      return p.relative(file, from: workingDirectory);
+  /// [path] relative to [workingDirectory], even when it is outside it, so
+  /// that reports do not carry the home directory or user name. Only a file
+  /// on another Windows drive keeps its absolute path.
+  String _display(String path) => p.relative(path, from: workingDirectory);
+
+  String _read(String file, String shown) {
+    final List<int> bytes;
+    try {
+      bytes = File(file).readAsBytesSync();
+    } on FileSystemException catch (e) {
+      throw CheckerInputException('cannot read $shown: ${_reason(e)}.');
     }
-    return file;
+    try {
+      return utf8.decode(bytes);
+    } on FormatException {
+      throw CheckerInputException(
+        '$shown is not valid UTF-8; Dart source files must be.',
+      );
+    }
   }
 }
 
-/// Checks one parsed [unit] whose text is [source], reporting it as [path].
-///
-/// [testFunctions] names extra functions treated like `testWidgets`. The
-/// body is still the second positional argument and must be a function
-/// literal.
-List<Finding> checkUnit(
-  CompilationUnit unit,
-  String source,
-  String path, {
-  required bool resolved,
-  Iterable<String> testFunctions = const [],
-}) {
-  final suppressions = Suppressions.of(unit, source);
-  final lineInfo = unit.lineInfo;
-  final findings = <Finding>[];
-
-  Finding at(Rule rule, Severity severity, int offset, String message) {
-    final location = lineInfo.getLocation(offset);
-    return Finding(
-      rule: rule,
-      severity: severity,
-      path: path,
-      line: location.lineNumber,
-      column: location.columnNumber,
-      message: message,
-    );
-  }
-
-  for (final hit in scanUnit(
-    unit,
-    resolved: resolved,
-    testFunctions: testFunctions,
-  )) {
-    final finding = at(hit.rule, hit.severity, hit.offset, hit.message);
-    if (!suppressions.covers(hit.rule.id, finding.line)) {
-      findings.add(finding);
-    }
-  }
-  for (final problem in suppressions.problems) {
-    findings.add(
-      at(
-        badSuppression,
-        badSuppression.severity,
-        problem.offset,
-        problem.message,
-      ),
-    );
-  }
-  return findings..sort();
-}
+/// The operating system's reason, without the absolute path that
+/// [FileSystemException.toString] includes.
+String _reason(FileSystemException e) => e.osError?.message ?? e.message;
 
 CompilationUnit _parse(String source, String path) =>
     parseString(content: source, path: path, throwIfDiagnostics: false).unit;

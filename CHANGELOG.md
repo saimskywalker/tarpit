@@ -1,5 +1,62 @@
 # Changelog
 
+## 0.1.3
+
+No breaking changes: the rules, their ids, the command-line options, the
+JSON and SARIF formats and the public API are the same as in 0.1.2.
+
+### Added
+
+- `TarpitBinding.ensureInitialized()` in `test/flutter_test_config.dart`
+  puts every `testWidgets` in the suite under the watchdog without changing
+  any imports, including wrappers such as `testGoldens`. Suites that already
+  have their own binding can mix in `TarpitWatchdogBinding` instead. A test
+  that also uses `tarpitWidgets` or `package:tarpit/flutter_test.dart` is
+  watched once, with that call's `stallAfter`
+  ([#21](https://github.com/saimskywalker/tarpit/pull/21)).
+
+### Fixed
+
+- A test file that is not valid UTF-8, a file that cannot be read and a
+  directory that cannot be listed now stop the run with exit code 2 and a
+  one-line message. Before, the checker crashed with a stack trace and exit
+  code 255.
+- The per-finding `engine-async` message said the test isolate blocks. It
+  does not (fixed in the rule's description in 0.1.1); the message now says
+  the test stops at its next await or never finishes.
+
+### Security and privacy
+
+- Files outside the working directory are shown relative to it
+  (`../other/test/a_test.dart`) in text, JSON and SARIF reports. Before,
+  they were shown with their absolute path, which usually contains the home
+  directory and user name.
+- No line of the text report starts with `::`, so a file name in a pull
+  request cannot add GitHub Actions workflow commands (fake annotations,
+  `::add-mask::`, `::stop-commands::`) to a CI log.
+- The `PR rules` workflow printed the file names and lines of a pull
+  request as they were, so a file named `::error title=Fake::x` ran as a
+  workflow command. It now prints them between `::stop-commands::` and the
+  resume token; `test/workflows_test.dart` runs the step on such a name.
+- `test/architecture_test.dart` fails if the checker imports Flutter or the
+  watchdog, if code outside `infrastructure/` and `cli/` imports `dart:io`,
+  or if anything in `lib/` or `bin/` opens a network connection.
+
+### Docs
+
+- The checker's sources are layered (`domain`, `analysis`,
+  `infrastructure`, `reporting`, `cli` under `lib/src/checker/`); AGENTS.md
+  and CONTRIBUTING.md describe the layers. Imports from
+  `package:tarpit/checker.dart` and `package:tarpit/tarpit.dart` are
+  unchanged.
+- README rewritten: badges, rule table with severity labels, CI usage,
+  "Your data", and a contributing guide. The suppression examples now
+  silence findings tarpit actually reports.
+- The README no longer suggests `dart pub global activate tarpit`: pub does
+  not support global executables that need the Flutter SDK, and
+  `dart pub global run tarpit` fails. Add tarpit as a dev dependency.
+- README and SECURITY.md say what tarpit reads, writes and sends.
+
 ## 0.1.2
 
 - `--test-function <name>` (repeatable): also check bodies of custom
