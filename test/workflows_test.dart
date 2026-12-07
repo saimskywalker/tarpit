@@ -32,7 +32,10 @@ void main() {
       jsonEncode([
         {
           'filename': 'lib/::error title=Fake::x.dart',
-          'patch': '@@ -0,0 +1 @@\n+// ignore: unused_element',
+          // Split so this file's own diff does not trip the step it tests.
+          'patch':
+              '@@ -0,0 +1 @@\n+// '
+              'ignore: unused_element',
         },
       ]),
     );
