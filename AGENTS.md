@@ -9,13 +9,31 @@ breaks one cannot be merged.
 
 A Dart CLI and library that finds Flutter widget-test patterns which hang or
 stall inside FakeAsync (`lib/src/checker/`), plus a runtime watchdog that turns
-a stalled test into a failure (`lib/src/runtime/watchdog.dart`).
+a stalled test into a failure (`lib/src/runtime/`).
+
+The two halves do not import each other, and the checker never imports
+Flutter. The checker is layered; a folder under `lib/src/checker/` may only
+import from folders above it in this list:
+
+| Folder | Holds | I/O |
+|---|---|---|
+| `domain/` | `Severity`, `Rule` and the rule texts, `Finding`, `CheckResult` | none |
+| `analysis/` | `scanUnit` (detection), suppressions, `checkUnit`: AST in, findings out | none |
+| `infrastructure/` | `Checker`: finds the files, reads them, runs the analyzer | reads |
+| `reporting/` | text, JSON, SARIF and `--rules` output | none |
+| `cli/` | flags, exit codes, `--output` | reads and writes |
+
+`lib/src/runtime/` holds the watchdog (`watchdog.dart`) and `TarpitBinding`
+(`binding.dart`); it imports flutter_test and nothing from the checker.
+`test/architecture_test.dart` checks all of this, and that nothing opens a
+network connection.
 
 Read before you touch:
 
 - a rule: the "Adding a rule" section of CONTRIBUTING.md, `doc/rules.md` and
-  `test/fixtures/README.md`. Rules live in `lib/src/checker/rules.dart`
-  (description) and `scan.dart` (detection), registered in `allRules`.
+  `test/fixtures/README.md`. Rules live in `lib/src/checker/domain/rules.dart`
+  (description) and `lib/src/checker/analysis/scan.dart` (detection),
+  registered in `allRules`.
 - the watchdog: the "Changing the watchdog" section of CONTRIBUTING.md and
   `test/runtime/watchdog_e2e_test.dart`.
 - docs: `test/docs_test.dart` keeps `doc/rules.md`, the README rule table and
