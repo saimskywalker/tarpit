@@ -24,19 +24,29 @@ CI runs these on the minimum supported Flutter (3.44.0) and a pinned current
 stable, with `dart format --output=none --set-exit-if-changed .` (on the
 pinned stable only) in place of `dart format .`.
 
+## Where things are
+
+The checker (`lib/src/checker/`) and the watchdog (`lib/src/runtime/`) do
+not import each other, and the checker does not import Flutter. Inside the
+checker, `domain/` holds the rules and findings, `analysis/` finds them in
+a parsed file, `infrastructure/` reads files and runs the analyzer,
+`reporting/` formats the output and `cli/` handles flags and exit codes.
+Only `infrastructure/` and `cli/` touch the file system.
+`test/architecture_test.dart` enforces this; AGENTS.md has the full table.
+
 ## Adding a rule
 
 1. **Start from a reproduction.** Open an issue with the smallest
    `testWidgets` that hangs or fails because of the pattern, the Flutter
    version, and what `tester.runAsync` or `tester.pump` changes. Links to
    Flutter issues or docs that explain the behaviour help.
-2. **Write the rule.** Describe it in `lib/src/checker/rules.dart`:
+2. **Write the rule.** Describe it in `lib/src/checker/domain/rules.dart`:
    - `id`: kebab-case, stable forever (users write it in suppressions).
    - `title`: one line.
    - `why`: what happens inside FakeAsync, in terms someone who has never
      seen it can follow.
    - `fix`: what to write instead.
-   Then detect it in `lib/src/checker/scan.dart`. Match on resolved
+   Then detect it in `lib/src/checker/analysis/scan.dart`. Match on resolved
    elements (library and class), not on text; name-only matches are allowed
    only for unresolved files, and only as info. Prefer false negatives over
    false positives: a lint people ignore protects nobody. Anything that

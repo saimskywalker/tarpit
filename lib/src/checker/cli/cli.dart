@@ -3,10 +3,11 @@ import 'dart:io';
 import 'package:args/args.dart';
 import 'package:path/path.dart' as p;
 
-import 'checker.dart';
-import 'report.dart';
-import 'rules.dart';
-import 'version.dart';
+import '../../version.dart';
+import '../domain/check_result.dart';
+import '../domain/rules.dart';
+import '../infrastructure/checker.dart';
+import '../reporting/reports.dart';
 
 /// Exit code: nothing at or above the `--fail-on` severity.
 const exitClean = 0;
@@ -14,7 +15,8 @@ const exitClean = 0;
 /// Exit code: at least one finding at or above the `--fail-on` severity.
 const exitFindings = 1;
 
-/// Exit code: bad arguments, a missing path, or an internal error.
+/// Exit code: bad arguments, a path that does not exist or cannot be read,
+/// or a report that cannot be written.
 const exitUsage = 2;
 
 ArgParser _parser() => ArgParser()

@@ -1,7 +1,7 @@
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 
-import 'rules.dart';
+import '../domain/rules.dart';
 
 /// The comment marker. `// tarpit:allow <rule-id>[,<rule-id>] <reason>`
 /// silences a finding on its own line, or on the next line when the comment

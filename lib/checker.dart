@@ -3,13 +3,12 @@
 /// This library does not import Flutter.
 library;
 
-export 'src/checker/checker.dart'
-    show CheckResult, Checker, CheckerInputException, checkUnit;
-export 'src/checker/cli.dart' show exitClean, exitFindings, exitUsage, runCli;
-export 'src/checker/finding.dart' show Finding;
-export 'src/checker/report.dart'
-    show jsonReport, rulesReport, sarifReport, textReport;
-export 'src/checker/rules.dart'
+export 'src/checker/analysis/check_unit.dart' show checkUnit;
+export 'src/checker/cli/cli.dart'
+    show exitClean, exitFindings, exitUsage, runCli;
+export 'src/checker/domain/check_result.dart' show CheckResult;
+export 'src/checker/domain/finding.dart' show Finding;
+export 'src/checker/domain/rules.dart'
     show
         Rule,
         Severity,
@@ -23,4 +22,8 @@ export 'src/checker/rules.dart'
         isolateHop,
         realIo,
         ruleById;
-export 'src/checker/version.dart' show packageVersion;
+export 'src/checker/infrastructure/checker.dart'
+    show Checker, CheckerInputException;
+export 'src/checker/reporting/reports.dart'
+    show jsonReport, rulesReport, sarifReport, textReport;
+export 'src/version.dart' show packageVersion;

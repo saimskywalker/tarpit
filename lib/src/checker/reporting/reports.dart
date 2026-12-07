@@ -1,16 +1,30 @@
 import 'dart:convert';
 
-import 'checker.dart';
-import 'finding.dart';
-import 'rules.dart';
-import 'version.dart';
+import '../../version.dart';
+import '../domain/check_result.dart';
+import '../domain/finding.dart';
+import '../domain/rules.dart';
 
 const _rulesDoc =
     'https://github.com/saimskywalker/tarpit/blob/main/doc/rules.md';
 
 /// Human-readable report: one block per finding, the reason each rule
 /// exists (once per rule), then a summary line.
-String textReport(CheckResult result) {
+///
+/// No line starts with `::`, so a file name in a pull request cannot inject
+/// a GitHub Actions workflow command (`::error`, `::add-mask::`) into a CI
+/// log.
+String textReport(CheckResult result) =>
+    _neutraliseWorkflowCommands(_textReport(result));
+
+final _commandStart = RegExp(r'^(\s*):(?=:)', multiLine: true);
+
+/// [text] with every line that would start with `::` broken up by a
+/// zero-width space after the first colon.
+String _neutraliseWorkflowCommands(String text) =>
+    text.replaceAllMapped(_commandStart, (m) => '${m[1]}:\u200b');
+
+String _textReport(CheckResult result) {
   final out = StringBuffer();
   final seen = <Rule>[];
   for (final f in result.findings) {
