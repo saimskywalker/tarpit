@@ -78,6 +78,7 @@ something tarpit cannot see.
 | `endless-settle` | ![warning](https://img.shields.io/badge/-warning-bf8700) | `pumpAndSettle()` right after pumping an indeterminate progress indicator |
 | `asset-string` | ![info](https://img.shields.io/badge/-info-0969da) | An awaited `AssetBundle.loadString` (it uses an isolate from 50 KB up) |
 | `bad-suppression` | ![warning](https://img.shields.io/badge/-warning-bf8700) | A `tarpit:allow` comment without a known rule id or a reason |
+| `unused-suppression` | ![info](https://img.shields.io/badge/-info-0969da) | A `tarpit:allow` comment, or a rule in one, that silences nothing |
 
 The same patterns inside a nested closure the test may not await, or in a
 file whose imports do not resolve, are reported as info.
@@ -112,7 +113,9 @@ The comment works at the end of the line or alone on the line above.
 `// tarpit:allow-file real-io,fake-delay <reason>` covers a whole file, for
 example an integration test that runs on a device with the live binding,
 where timers and I/O are real. A comment without a reason, or with an
-unknown rule id, is ignored and reported as `bad-suppression`.
+unknown rule id, is ignored and reported as `bad-suppression`. One that no
+longer silences anything is reported as `unused-suppression`; run with
+`--fail-on info` to keep those out.
 
 ## The watchdog
 
@@ -218,6 +221,9 @@ After `flutter pub get`, in a GitHub Actions job:
 
 The first step keeps exit code 1 (findings) from stopping the upload, the
 upload puts the findings in code scanning, and the last step fails the job.
+[doc/github-actions.md](https://github.com/saimskywalker/tarpit/blob/main/doc/github-actions.md)
+has the complete workflow, with the permissions it needs, `--fail-on` and
+the watchdog.
 This repository's own
 [CI workflow](https://github.com/saimskywalker/tarpit/blob/main/.github/workflows/ci.yml)
 runs the checker on its tests and on the example. In other CI systems, run
@@ -239,9 +245,10 @@ people you do not know:
   `--output` file; the analyzer's cache stays in memory.
 - **No private paths in reports.** Paths are relative to the directory you
   run it in, also for files outside it (`../other/test/a_test.dart`).
-- **File names cannot steer CI.** No line of the text report starts with
-  `::`, so a file name in a pull request cannot run a GitHub Actions
-  workflow command.
+- **File names cannot steer CI.** Nothing tarpit prints holds a GitHub
+  Actions workflow command, neither `::command::` nor `##[command]`, so a
+  file name in a pull request cannot run one. JSON and SARIF escape it and
+  decode to the real name.
 - **The watchdog** does no file I/O. A stall is reported only as the failing
   test's error.
 
@@ -317,12 +324,6 @@ The `PR rules` check enforces the first four:
 walks through adding a rule, and
 [AGENTS.md](https://github.com/saimskywalker/tarpit/blob/main/AGENTS.md)
 is the brief to give a coding agent.
-
-### What you can expect
-
-A reply on new issues and pull requests within 3 days, and a review within
-7 days of the checks going green. If that slips, a comment pinging the
-maintainer is welcome.
 
 Please follow the
 [code of conduct](https://github.com/saimskywalker/tarpit/blob/main/CODE_OF_CONDUCT.md).

@@ -47,6 +47,8 @@ await File('golden.txt').exists(); // tarpit:allow real-io runs only with the li
 - The whole file: `// tarpit:allow-file <rule-id> <reason>` anywhere in it.
 - The reason is required. A comment without one, or with an unknown rule
   id, is ignored and reported as [`bad-suppression`](#bad-suppression).
+- A comment that silences nothing is reported as
+  [`unused-suppression`](#unused-suppression).
 
 ## fake-delay
 
@@ -205,3 +207,25 @@ await Future<void>.delayed(Duration.zero); // tarpit:allow fake-delay
 ```
 
 `bad-suppression` itself cannot be suppressed.
+
+## unused-suppression
+
+**info.** A `// tarpit:allow` or `// tarpit:allow-file` comment that silences
+nothing: the code under it was fixed or moved. It explains a problem that is
+gone, and would hide a new one of the same kind.
+
+```dart
+// tarpit:allow real-io the file is a pipe that answers at once
+final text = File('x').readAsStringSync();
+// unused-suppression: readAsStringSync is not a real-io finding.
+```
+
+When a comment names several rules, only the ones that silence nothing are
+reported. An `allow-file` comment is used if its rule fires anywhere in the
+file. Two comments for the same finding both count as used.
+
+Not reported in a file whose imports do not resolve, because some rules
+cannot fire there. A comment inside a custom wrapper such as `testGoldens`
+is only used when you pass that function with `--test-function`.
+
+`unused-suppression` itself cannot be suppressed.

@@ -3,7 +3,7 @@
 // instead of hanging, because this file imports package:tarpit/flutter_test.
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:tarpit/flutter_test.dart';
 import 'package:tarpit_example/greeting_card.dart';
 

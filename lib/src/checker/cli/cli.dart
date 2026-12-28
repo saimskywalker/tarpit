@@ -4,6 +4,7 @@ import 'package:args/args.dart';
 import 'package:path/path.dart' as p;
 
 import '../../version.dart';
+import '../../workflow_commands.dart';
 import '../domain/check_result.dart';
 import '../domain/rules.dart';
 import '../infrastructure/checker.dart';
@@ -71,7 +72,7 @@ Future<int> runCli(
     args = parser.parse(arguments);
   } on FormatException catch (e) {
     stderrSink
-      ..writeln('tarpit: ${e.message}')
+      ..writeln(withoutWorkflowCommands('tarpit: ${e.message}'))
       ..writeln()
       ..writeln(_usage(parser));
     return exitUsage;
@@ -104,7 +105,7 @@ Future<int> runCli(
       testFunctions: args.multiOption('test-function'),
     );
   } on CheckerInputException catch (e) {
-    stderrSink.writeln('tarpit: $e');
+    stderrSink.writeln(withoutWorkflowCommands('tarpit: $e'));
     return exitUsage;
   }
 
@@ -120,7 +121,9 @@ Future<int> runCli(
     try {
       File(p.join(checker.workingDirectory, output)).writeAsStringSync(report);
     } on FileSystemException catch (e) {
-      stderrSink.writeln('tarpit: cannot write $output: ${e.message}');
+      stderrSink.writeln(
+        withoutWorkflowCommands('tarpit: cannot write $output: ${e.message}'),
+      );
       return exitUsage;
     }
   }

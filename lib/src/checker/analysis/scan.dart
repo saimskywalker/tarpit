@@ -72,6 +72,17 @@ const _indicators = {
   'CupertinoActivityIndicator',
 };
 
+/// Whether [element] comes from Flutter or from the packages Material and
+/// Cupertino moved to in Flutter 3.47.
+bool _isFlutterWidget(Element element) {
+  final uri = element.library?.uri.toString() ?? '';
+  return const [
+    'package:flutter/',
+    'package:material_ui/',
+    'package:cupertino_ui/',
+  ].any(uri.startsWith);
+}
+
 class _WidgetTestFinder extends RecursiveAstVisitor<void> {
   _WidgetTestFinder(this.resolved, this._testFunctions);
 
@@ -477,9 +488,7 @@ class _IndicatorFinder extends RecursiveAstVisitor<void> {
   void visitInstanceCreationExpression(InstanceCreationExpression node) {
     final constructor = node.constructorName;
     final element = constructor.element;
-    final fromFlutter =
-        element == null ||
-        element.library.uri.toString().startsWith('package:flutter/');
+    final fromFlutter = element == null || _isFlutterWidget(element);
     _consider(
       node,
       constructor.type.name.lexeme,

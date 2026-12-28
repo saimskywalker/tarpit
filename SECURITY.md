@@ -6,7 +6,7 @@ Fixes land on the latest minor release only.
 
 | Version | Supported |
 |---|---|
-| 0.1.x | Yes |
+| 0.2.x | Yes |
 | Older | No |
 
 ## What tarpit reads, writes and sends

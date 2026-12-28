@@ -2,7 +2,7 @@ name: tarpit
 description: >-
   Find widget-test code that can hang in FakeAsync, and fail a stalled
   testWidgets fast. An analyzer-based CLI (text, JSON, SARIF) plus a watchdog.
-version: 0.1.3
+version: 0.2.0
 repository: https://github.com/saimskywalker/tarpit
 issue_tracker: https://github.com/saimskywalker/tarpit/issues
 topics:
@@ -14,6 +14,7 @@ topics:
 
 environment:
   sdk: ^3.12.0
+  # analyzer 11 and newer need meta 1.18; Flutter pins meta, to 1.17 up to 3.41.
   flutter: '>=3.44.0'
 
 executables:

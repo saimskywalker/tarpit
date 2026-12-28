@@ -4,6 +4,8 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meta/meta.dart';
 
+import '../workflow_commands.dart';
+
 /// Settings for [tarpitWidgets], usually set once in
 /// `test/flutter_test_config.dart`.
 abstract final class Tarpit {
@@ -125,7 +127,7 @@ class TarpitStall implements Exception {
       'real work before it moves on. If the test is just slow without '
       'pumping, raise the limit with stallAfter: or Tarpit.stallAfter.',
     );
-    return out.toString().trimRight();
+    return withoutWorkflowCommands(out.toString().trimRight());
   }
 }
 

@@ -1,6 +1,9 @@
 import 'dart:convert';
 
+import 'package:path/path.dart' as p;
+
 import '../../version.dart';
+import '../../workflow_commands.dart';
 import '../domain/check_result.dart';
 import '../domain/finding.dart';
 import '../domain/rules.dart';
@@ -11,18 +14,11 @@ const _rulesDoc =
 /// Human-readable report: one block per finding, the reason each rule
 /// exists (once per rule), then a summary line.
 ///
-/// No line starts with `::`, so a file name in a pull request cannot inject
-/// a GitHub Actions workflow command (`::error`, `::add-mask::`) into a CI
-/// log.
+/// A file name in a pull request cannot inject a GitHub Actions workflow
+/// command (`::error::`, `##[add-mask]`) into a CI log: see
+/// [withoutWorkflowCommands].
 String textReport(CheckResult result) =>
-    _neutraliseWorkflowCommands(_textReport(result));
-
-final _commandStart = RegExp(r'^(\s*):(?=:)', multiLine: true);
-
-/// [text] with every line that would start with `::` broken up by a
-/// zero-width space after the first colon.
-String _neutraliseWorkflowCommands(String text) =>
-    text.replaceAllMapped(_commandStart, (m) => '${m[1]}:\u200b');
+    withoutWorkflowCommands(_textReport(result));
 
 String _textReport(CheckResult result) {
   final out = StringBuffer();
@@ -80,8 +76,12 @@ String jsonReport(CheckResult result) {
     },
     'findings': [for (final f in result.findings) f.toJson()],
   };
-  return '${const JsonEncoder.withIndent('  ').convert(data)}\n';
+  return _encode(data);
 }
+
+String _encode(Object data) => jsonWithoutWorkflowCommands(
+  '${const JsonEncoder.withIndent('  ').convert(data)}\n',
+);
 
 /// SARIF 2.1.0 report, for GitHub code scanning and other viewers.
 String sarifReport(CheckResult result) {
@@ -127,7 +127,7 @@ String sarifReport(CheckResult result) {
               'locations': [
                 {
                   'physicalLocation': {
-                    'artifactLocation': {'uri': f.path.replaceAll(r'\', '/')},
+                    'artifactLocation': {'uri': '${p.toUri(f.path)}'},
                     'region': {'startLine': f.line, 'startColumn': f.column},
                   },
                 },
@@ -137,7 +137,7 @@ String sarifReport(CheckResult result) {
       },
     ],
   };
-  return '${const JsonEncoder.withIndent('  ').convert(data)}\n';
+  return _encode(data);
 }
 
 /// The rule list printed by `tarpit --rules`.

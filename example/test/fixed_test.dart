@@ -1,7 +1,7 @@
 // The tests from stalls_test.dart, written so they do not stall.
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:tarpit/flutter_test.dart';
 import 'package:tarpit_example/greeting_card.dart';
 

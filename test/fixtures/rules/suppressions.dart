@@ -28,3 +28,6 @@ void main() {
 // expect-at 19: bad-suppression warning
 // expect-at 21: bad-suppression warning
 // expect-at 22: fake-delay error
+// The rule each of these names does not fire on the line it covers:
+// expect-at 12: unused-suppression info
+// expect-at 22: unused-suppression info

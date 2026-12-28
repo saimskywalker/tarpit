@@ -21,14 +21,38 @@ class BadSuppression {
   final String message;
 }
 
+/// Rules about suppressions, which cannot be suppressed themselves.
+final _unsuppressible = {badSuppression.id, unusedSuppression.id};
+
+/// A valid suppression comment.
+class Suppression {
+  Suppression._(this.offset, this.ruleIds, this._line);
+
+  /// Offset of the comment.
+  final int offset;
+
+  /// The rules it names.
+  final Set<String> ruleIds;
+
+  /// The 1-based line it covers, or null for the whole file.
+  final int? _line;
+
+  final _used = <String>{};
+
+  /// Whether it covers the whole file.
+  bool get fileWide => _line == null;
+
+  /// The rules it names that silenced nothing.
+  Set<String> get unusedRuleIds => ruleIds.difference(_used);
+}
+
 /// The valid suppressions in one file.
 class Suppressions {
-  Suppressions._(this._byLine, this._fileWide, this.problems);
+  Suppressions._(this._all, this.problems);
 
   /// Reads the `tarpit:allow` comments of [unit]; [source] is its text.
   factory Suppressions.of(CompilationUnit unit, String source) {
-    final byLine = <int, Set<String>>{};
-    final fileWide = <String>{};
+    final all = <Suppression>[];
     final problems = <BadSuppression>[];
     final lineInfo = unit.lineInfo;
 
@@ -53,7 +77,7 @@ class Suppressions {
       }
       final unknown = [
         for (final id in ids)
-          if (ruleById(id) == null || id == badSuppression.id) id,
+          if (ruleById(id) == null || _unsuppressible.contains(id)) id,
       ];
       if (unknown.isNotEmpty) {
         problems.add(
@@ -78,7 +102,7 @@ class Suppressions {
       }
 
       if (fileLevel) {
-        fileWide.addAll(ids);
+        all.add(Suppression._(comment.offset, ids.toSet(), null));
         continue;
       }
       final location = lineInfo.getLocation(comment.offset);
@@ -86,20 +110,35 @@ class Suppressions {
       final before = source.substring(lineStart, comment.offset);
       final standsAlone = before.trim().isEmpty;
       final line = standsAlone ? location.lineNumber + 1 : location.lineNumber;
-      byLine.putIfAbsent(line, () => <String>{}).addAll(ids);
+      all.add(Suppression._(comment.offset, ids.toSet(), line));
     }
-    return Suppressions._(byLine, fileWide, problems);
+    return Suppressions._(all, problems);
   }
 
-  final Map<int, Set<String>> _byLine;
-  final Set<String> _fileWide;
+  final List<Suppression> _all;
 
   /// Malformed comments found while reading.
   final List<BadSuppression> problems;
 
   /// Whether [ruleId] is silenced on 1-based [line].
-  bool covers(String ruleId, int line) =>
-      _fileWide.contains(ruleId) || (_byLine[line]?.contains(ruleId) ?? false);
+  ///
+  /// Every comment that silences it counts as used from then on.
+  bool covers(String ruleId, int line) {
+    var covered = false;
+    for (final suppression in _all) {
+      final inRange = suppression.fileWide || suppression._line == line;
+      if (inRange && suppression.ruleIds.contains(ruleId)) {
+        suppression._used.add(ruleId);
+        covered = true;
+      }
+    }
+    return covered;
+  }
+
+  /// The comments that name a rule [covers] never matched. Complete once
+  /// every finding of the file has been looked up.
+  Iterable<Suppression> get unused =>
+      _all.where((suppression) => suppression.unusedRuleIds.isNotEmpty);
 }
 
 Iterable<Token> _comments(CompilationUnit unit) sync* {
