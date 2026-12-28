@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shows a spinner, then `Hello, <name>` once [loadName] completes.
 class GreetingCard extends StatelessWidget {

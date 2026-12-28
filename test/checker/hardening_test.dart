@@ -210,6 +210,50 @@ void main() {
       }
     });
   });
+
+  group('Material and Cupertino as packages', () {
+    for (final (package, indicator) in [
+      ('material_ui', 'CircularProgressIndicator'),
+      ('cupertino_ui', 'CupertinoActivityIndicator'),
+    ]) {
+      test('endless-settle knows the $indicator of $package', () async {
+        File(p.join(root.path, package, 'lib', '$package.dart'))
+          ..createSync(recursive: true)
+          ..writeAsStringSync('class $indicator { const $indicator(); }\n');
+        File(p.join(project.path, '.dart_tool', 'package_config.json'))
+          ..createSync(recursive: true)
+          ..writeAsStringSync(
+            jsonEncode({
+              'configVersion': 2,
+              'packages': [
+                {
+                  'name': package,
+                  'rootUri': '../../$package',
+                  'packageUri': 'lib/',
+                  'languageVersion': '3.12',
+                },
+              ],
+            }),
+          );
+        File(
+          p.join(project.path, 'test', 'spinner_test.dart'),
+        ).writeAsStringSync('''
+import 'package:$package/$package.dart';
+
+void main() {
+  testWidgets('settles', (tester) async {
+    await tester.pumpWidget(const $indicator());
+    await tester.pumpAndSettle();
+  });
+}
+void testWidgets(String name, Function body) {}
+''');
+        final r = await run([]);
+        expect(r.out, isNot(contains('without type information')));
+        expect(r.out, contains('warning  endless-settle'));
+      });
+    }
+  });
 }
 
 /// The file of every result in a SARIF log.
