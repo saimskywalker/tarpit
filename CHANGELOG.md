@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.2.0
+
+### Added
+
+- New rule `unused-suppression` (info): a `tarpit:allow` or
+  `tarpit:allow-file` comment, or one of the rules it names, that silences
+  nothing. The default exit code does not change; a suite that runs with
+  `--fail-on info` can fail on comments it no longer needs
+  ([#1](https://github.com/saimskywalker/tarpit/issues/1)).
+- [doc/github-actions.md](doc/github-actions.md): a complete GitHub Actions
+  workflow with code scanning, `--fail-on` and the watchdog
+  ([#3](https://github.com/saimskywalker/tarpit/issues/3)).
+
+### Fixed
+
+- `endless-settle` also knows the progress indicators of
+  `package:material_ui` and `package:cupertino_ui`, where Flutter moved them.
+  Before, a suite that had migrated got no finding.
+
+### Security
+
+- 0.1.3 kept `::command::` out of the text report, but a GitHub Actions
+  runner also obeys `##[command]`, anywhere in a line. A file name in a pull
+  request could use that to fake an annotation or mask log output. The text
+  report, error messages and the watchdog's failure now break up both forms;
+  JSON and SARIF escape `##[` and decode to the same values.
+
 ## 0.1.3
 
 No breaking changes: the rules, their ids, the command-line options, the
