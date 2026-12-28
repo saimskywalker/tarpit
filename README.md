@@ -325,12 +325,6 @@ walks through adding a rule, and
 [AGENTS.md](https://github.com/saimskywalker/tarpit/blob/main/AGENTS.md)
 is the brief to give a coding agent.
 
-### What you can expect
-
-A reply on new issues and pull requests within 3 days, and a review within
-7 days of the checks going green. If that slips, a comment pinging the
-maintainer is welcome.
-
 Please follow the
 [code of conduct](https://github.com/saimskywalker/tarpit/blob/main/CODE_OF_CONDUCT.md).
 tarpit is the successor to `imaji_test_hang`.
