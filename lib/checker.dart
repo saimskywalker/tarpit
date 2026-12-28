@@ -21,7 +21,8 @@ export 'src/checker/domain/rules.dart'
         fakeDelay,
         isolateHop,
         realIo,
-        ruleById;
+        ruleById,
+        unusedSuppression;
 export 'src/checker/infrastructure/checker.dart'
     show Checker, CheckerInputException;
 export 'src/checker/reporting/reports.dart'

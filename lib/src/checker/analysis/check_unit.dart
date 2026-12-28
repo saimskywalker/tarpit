@@ -53,5 +53,24 @@ List<Finding> checkUnit(
       ),
     );
   }
+  // Without types some rules cannot fire, so a comment that looks unused may
+  // well be needed.
+  if (resolved) {
+    for (final suppression in suppressions.unused) {
+      final ids = suppression.unusedRuleIds.join(', ');
+      findings.add(
+        at(
+          unusedSuppression,
+          unusedSuppression.severity,
+          suppression.offset,
+          suppression.fileWide
+              ? 'This tarpit:allow-file comment silences nothing: there is no '
+                    '$ids finding in this file.'
+              : 'This tarpit:allow comment silences nothing: there is no $ids '
+                    'finding on the line it covers.',
+        ),
+      );
+    }
+  }
   return findings..sort();
 }

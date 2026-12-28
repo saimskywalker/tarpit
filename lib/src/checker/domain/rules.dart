@@ -168,6 +168,20 @@ const badSuppression = Rule(
       '`// tarpit:allow real-io fixture is written in setUpAll`.',
 );
 
+/// A `tarpit:allow` comment that silences nothing.
+const unusedSuppression = Rule(
+  id: 'unused-suppression',
+  severity: Severity.info,
+  title: 'A tarpit:allow comment silences nothing',
+  why:
+      'The code a suppression was written for has been fixed or moved. The '
+      'comment now explains a problem that is not there, and would hide a new '
+      'one of the same kind.',
+  fix:
+      'Delete the comment, or the rule id that is no longer needed. If the '
+      'code moved, put the comment on its line or alone on the line above.',
+);
+
 /// Every rule, in documentation order.
 const List<Rule> allRules = [
   fakeDelay,
@@ -178,6 +192,7 @@ const List<Rule> allRules = [
   endlessSettle,
   assetString,
   badSuppression,
+  unusedSuppression,
 ];
 
 /// Looks up a rule by id.
