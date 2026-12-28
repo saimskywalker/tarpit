@@ -18,6 +18,9 @@
 - `endless-settle` also knows the progress indicators of
   `package:material_ui` and `package:cupertino_ui`, where Flutter moved them.
   Before, a suite that had migrated got no finding.
+- File paths in SARIF reports are percent-encoded, as SARIF 2.1.0 and
+  RFC 3986 require. A name with a space, `#`, `%` or a non-ASCII character
+  gave an invalid URI, or one that pointed at another file.
 
 ### Security
 

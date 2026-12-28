@@ -146,6 +146,25 @@ void main() {
     }
   });
 
+  test('a SARIF artifact URI is percent-encoded and decodes to the '
+      'path', () async {
+    final names = {
+      'a b#c%20d é_test.dart': 'a%20b%23c%2520d%20%C3%A9_test.dart',
+      if (!Platform.isWindows) r'a:b\c?_test.dart': 'a:b%5Cc%3F_test.dart',
+    };
+    for (final MapEntry(key: name, value: encoded) in names.entries) {
+      final file = File(p.join(project.path, 'test', 'x y', name))
+        ..createSync(recursive: true)
+        ..writeAsStringSync(_stalls);
+      final r = await run(['-f', 'sarif']);
+      final uri = _sarifUris(jsonDecode(r.out) as Map<String, Object?>).single;
+      expect(uri, 'test/x%20y/$encoded');
+      expect(Uri.parse(uri).hasScheme, isFalse);
+      expect(p.fromUri(uri), p.join('test', 'x y', name));
+      file.deleteSync();
+    }
+  });
+
   group('workflow commands', () {
     test(
       'a file name cannot start a GitHub Actions command in text output',
@@ -178,8 +197,8 @@ void main() {
         expect(
           format == 'json'
               ? (data['files']! as List).single
-              : _sarifUris(data).single,
-          format == 'json' ? shown : shown.replaceAll(r'\', '/'),
+              : p.fromUri(_sarifUris(data).single),
+          shown,
         );
       }, skip: Platform.isWindows);
     }
@@ -257,12 +276,13 @@ void testWidgets(String name, Function body) {}
 }
 
 /// The file of every result in a SARIF log.
-List<Object?> _sarifUris(Map<String, Object?> log) => [
+List<String> _sarifUris(Map<String, Object?> log) => [
   for (final run in (log['runs']! as List).cast<Map<String, Object?>>())
     for (final result in (run['results']! as List).cast<Map<String, Object?>>())
       for (final location
           in (result['locations']! as List).cast<Map<String, Object?>>())
         ((location['physicalLocation']!
-                as Map<String, Object?>)['artifactLocation']!
-            as Map<String, Object?>)['uri'],
+                    as Map<String, Object?>)['artifactLocation']!
+                as Map<String, Object?>)['uri']!
+            as String,
 ];

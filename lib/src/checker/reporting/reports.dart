@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:path/path.dart' as p;
+
 import '../../version.dart';
 import '../../workflow_commands.dart';
 import '../domain/check_result.dart';
@@ -125,7 +127,7 @@ String sarifReport(CheckResult result) {
               'locations': [
                 {
                   'physicalLocation': {
-                    'artifactLocation': {'uri': f.path.replaceAll(r'\', '/')},
+                    'artifactLocation': {'uri': '${p.toUri(f.path)}'},
                     'region': {'startLine': f.line, 'startColumn': f.column},
                   },
                 },
