@@ -14,6 +14,7 @@ topics:
 
 environment:
   sdk: ^3.12.0
+  # analyzer 11 and newer need meta 1.18; Flutter pins meta, to 1.17 up to 3.41.
   flutter: '>=3.44.0'
 
 executables:
