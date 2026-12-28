@@ -162,5 +162,63 @@ void main() {
       },
       skip: Platform.isWindows,
     );
+
+    // The runner finds `##[command]` anywhere in a line.
+    for (final format in ['text', 'json', 'sarif']) {
+      test('a file name cannot hold a ##[command] in $format', () async {
+        const name = 'a ##[error]pwned ###[add-mask]x_test.dart';
+        final shown = p.join('test', name);
+        File(p.join(project.path, shown)).writeAsStringSync(_stalls);
+        final r = await run(['-f', format]);
+        expect(r.code, exitFindings, reason: r.err);
+        expect(r.out, contains('pwned'));
+        expect(r.out, isNot(contains('##[')));
+        if (format == 'text') return;
+        final data = jsonDecode(r.out) as Map<String, Object?>;
+        expect(
+          format == 'json'
+              ? (data['files']! as List).single
+              : _sarifUris(data).single,
+          format == 'json' ? shown : shown.replaceAll(r'\', '/'),
+        );
+      }, skip: Platform.isWindows);
+    }
+
+    test('a rule id in a comment cannot hold a ##[command]', () async {
+      File(p.join(project.path, 'test', 'a_test.dart')).writeAsStringSync(
+        '// tarpit:allow ##[error]pwned because\nvoid main() {}\n',
+      );
+      final r = await run([]);
+      expect(r.out, contains('pwned'));
+      expect(r.out, isNot(contains('##[')));
+    });
+
+    test('error messages cannot hold a command', () async {
+      for (final args in [
+        ['no\n::error::pwned'],
+        ['no ##[error]pwned'],
+        ['--format', '##[error]pwned'],
+        ['--output', 'no/##[error]pwned'],
+      ]) {
+        final r = await run(args);
+        expect(r.code, exitUsage);
+        expect(r.err, contains('pwned'));
+        expect(r.err, isNot(contains('##[')));
+        for (final line in const LineSplitter().convert(r.err)) {
+          expect(line.trimLeft(), isNot(startsWith('::')));
+        }
+      }
+    });
   });
 }
+
+/// The file of every result in a SARIF log.
+List<Object?> _sarifUris(Map<String, Object?> log) => [
+  for (final run in (log['runs']! as List).cast<Map<String, Object?>>())
+    for (final result in (run['results']! as List).cast<Map<String, Object?>>())
+      for (final location
+          in (result['locations']! as List).cast<Map<String, Object?>>())
+        ((location['physicalLocation']!
+                as Map<String, Object?>)['artifactLocation']!
+            as Map<String, Object?>)['uri'],
+];

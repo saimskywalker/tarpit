@@ -122,6 +122,22 @@ void main() {
     expect(text, isNot(contains('The test body returned')));
   });
 
+  test('a test description cannot hold a GitHub Actions command', () {
+    const stall = TarpitStall(
+      description: 'a ##[error]b\n::error::c ::error::d',
+      stallAfter: Duration(seconds: 30),
+      realElapsed: Duration(seconds: 30),
+      fakeElapsed: Duration.zero,
+      frames: 1,
+      transientCallbacks: 0,
+      frameScheduled: false,
+    );
+    final text = stall.toString();
+    expect(text, contains('error'));
+    expect(text, isNot(contains('##[')));
+    expect(text, isNot(contains(RegExp(r'(^|\s)::', multiLine: true))));
+  });
+
   test('TarpitStall says when the body had already returned', () {
     const stall = TarpitStall(
       description: 'saves a screenshot',
